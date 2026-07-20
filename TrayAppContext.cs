@@ -80,6 +80,14 @@ public sealed class TrayAppContext : ApplicationContext
             return;
         }
 
+        // Для BLE-устройств предпочитаем живое значение из GATT: кэш Windows
+        // обновляется лениво и может сильно отставать от реального заряда.
+        _devices = _devices
+            .Select(d => _monitor.TryGetLiveBattery(d.Address, out var live) && live != d.Battery
+                ? d with { Battery = live }
+                : d)
+            .ToList();
+
         UpdateCharging();
         _monitor.Track(_devices.Select(d => (d.Address, d.IsLe, d.IsClassic)));
         UpdateIcon();
