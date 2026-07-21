@@ -9,19 +9,8 @@ static class Program
         // Запуск: BtBatteryTray.exe --dump | Out-String
         if (args.Contains("--dump"))
         {
-            var devices = BatteryReader.Read();
-
-            // Подтягиваем живой заряд из GATT (как это делает трей), даём пару
-            // секунд на подписку/чтение.
-            using var monitor = new BtEventMonitor();
-            monitor.Track(devices.Select(d => (d.Address, d.IsLe, d.IsClassic)));
-            Thread.Sleep(2500);
-
-            foreach (var d in devices)
-            {
-                var live = monitor.TryGetLiveBattery(d.Address, out var p) ? $" (GATT: {p}%)" : "";
-                Console.WriteLine($"{d.Address}  {d.Battery,3}%{live}  {(d.Connected ? "online " : "offline")}  {d.UpdatedAt:yyyy-MM-dd HH:mm:ss}  {d.Name}");
-            }
+            foreach (var d in BatteryReader.Read())
+                Console.WriteLine($"{d.Address}  {d.Battery,3}%  {(d.Connected ? "online " : "offline")}  {d.UpdatedAt:yyyy-MM-dd HH:mm:ss}  {d.Name}");
             return;
         }
 
