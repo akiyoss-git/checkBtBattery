@@ -87,6 +87,9 @@ internal sealed class BtEventMonitor : IDisposable
             GattClientCharacteristicConfigurationDescriptorValue.Notify);
         if (status != GattCommunicationStatus.Success) return;
 
+        // Уведомление используем только как триггер обновления: отображаемый заряд
+        // берём из кэша Windows (он совпадает с индикатором устройства). Сырое
+        // значение характеристики 0x2A19 у части устройств «залипает» и врёт.
         characteristic.ValueChanged += (_, _) => Raise();
         lock (_gate) _batterySubscribed.Add(addr);
     }
@@ -109,7 +112,17 @@ internal sealed class BtEventMonitor : IDisposable
         catch { }
     }
 
-    private void OnStatusChanged(BluetoothLEDevice sender, object args) => Raise();
+    private void OnStatusChanged(BluetoothLEDevice sender, object args)
+    {
+        if (sender.ConnectionStatus == BluetoothConnectionStatus.Disconnected)
+        {
+            var addr = sender.BluetoothAddress;
+            lock (_gate)
+                _batterySubscribed.Remove(addr); // при переподключении переподпишемся заново
+        }
+        Raise();
+    }
+
     private void OnStatusChanged(BluetoothDevice sender, object args) => Raise();
 
     private void Raise()
